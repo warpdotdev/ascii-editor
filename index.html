@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Studio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>ASCII<span>Studio</span></h1>
+    <p class="tagline">Image → ASCII · recolor · animate · export</p>
+  </header>
+
+  <main class="layout">
+    <!-- ───────────── Controls ───────────── -->
+    <aside class="panel">
+      <section class="group">
+        <h2>1 · Source</h2>
+        <div id="drop" class="dropzone">
+          <input type="file" id="file" accept="image/*" hidden />
+          <p><strong>Drop an image</strong><br />or click to browse</p>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>2 · Shape</h2>
+        <label>Width <span class="val" id="widthVal">100</span> cols
+          <input type="range" id="width" min="20" max="220" value="100" />
+        </label>
+        <label>Contrast <span class="val" id="contrastVal">1.0</span>
+          <input type="range" id="contrast" min="0.3" max="2.5" step="0.05" value="1" />
+        </label>
+        <label>Brightness <span class="val" id="brightVal">0</span>
+          <input type="range" id="bright" min="-120" max="120" step="2" value="0" />
+        </label>
+        <label class="check"><input type="checkbox" id="invert" /> Invert dark / light</label>
+        <label>Character ramp
+          <select id="ramp">
+            <option value=" .:-=+*#%@">Standard (10)</option>
+            <option value=" .'`^&quot;,:;Il!i&gt;&lt;~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&amp;8%B@$">Detailed (70)</option>
+            <option value=" ░▒▓█">Blocks</option>
+            <option value=" .oO0">Dots</option>
+            <option value="@%#*+=-:. ">Reverse</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="group">
+        <h2>3 · Color</h2>
+        <label>Mode
+          <select id="colorMode">
+            <option value="original">Original image colors</option>
+            <option value="mono">Single ink color</option>
+            <option value="gradient">Brightness gradient</option>
+            <option value="palette">Quantize to palette</option>
+          </select>
+        </label>
+
+        <div class="swatches" id="inkRow">
+          <label class="swatch">Ink <input type="color" id="ink" value="#33ff99" /></label>
+        </div>
+        <div class="swatches hidden" id="gradRow">
+          <label class="swatch">Dark <input type="color" id="gradA" value="#1b2845" /></label>
+          <label class="swatch">Light <input type="color" id="gradB" value="#5cffd6" /></label>
+        </div>
+
+        <div id="paletteRow" class="palette-row hidden">
+          <span class="plabel">Palette (click a swatch to recolor, ✕ removes)</span>
+          <div id="paletteSwatches" class="palette-swatches"></div>
+          <button id="addColor" class="mini" title="Add color">+ color</button>
+        </div>
+
+        <label class="swatch bg">Background <input type="color" id="bg" value="#0b0d10" /></label>
+        <label>Saturation <span class="val" id="satVal">100%</span>
+          <input type="range" id="sat" min="0" max="200" value="100" />
+        </label>
+      </section>
+
+      <section class="group">
+        <h2>4 · Stop-motion</h2>
+        <p class="hint">Edit cells (select &amp; type), capture frames, then play them back.</p>
+        <div class="btnrow">
+          <button id="addFrame">＋ Add frame</button>
+          <button id="replaceFrame">⟳ Replace</button>
+        </div>
+        <div id="frames" class="frames"></div>
+        <label style="margin-top:12px">FPS <span class="val" id="fpsVal">6</span>
+          <input type="range" id="fps" min="1" max="24" value="6" />
+        </label>
+        <label>Transition
+          <select id="transition">
+            <option value="none">None (hard cut)</option>
+            <option value="fade">Fade (crossfade)</option>
+            <option value="dissolve">Dissolve (per-character)</option>
+          </select>
+        </label>
+        <button id="playFrames" class="wide">▶ Play</button>
+      </section>
+
+      <section class="group">
+        <h2>5 · Export</h2>
+        <div class="btnrow">
+          <button id="copyBtn">Copy text</button>
+          <button id="txtBtn">.txt</button>
+          <button id="pngBtn">.png</button>
+          <button id="htmlBtn">.html</button>
+        </div>
+        <p class="hint">.html and .png capture the current frame with its colors · .txt is plain characters</p>
+      </section>
+
+      <section class="group">
+        <h2>6 · Save &amp; compare</h2>
+        <button id="saveBtn" class="wide">＋ Save this creation</button>
+        <p class="hint">Saved versions appear below the canvas — click between them to compare. Stored in this browser.</p>
+      </section>
+    </aside>
+
+    <!-- ───────────── Stage ───────────── -->
+    <section class="stage" id="stage">
+      <div class="empty" id="emptyState">
+        <p>⬑ Upload an image to begin</p>
+        <span>JPG, PNG, GIF, WebP — everything runs locally in your browser</span>
+      </div>
+      <pre id="art" class="art" aria-label="ASCII output"></pre>
+
+      <div id="cellEditor" class="cell-editor hidden">
+        <span id="selCount">0 selected</span>
+        <label>Char <input id="cellChar" type="text" maxlength="2" placeholder="type" /></label>
+        <button id="resetChar" class="mini">Reset char</button>
+        <label>Color <input id="cellColorEdit" type="color" value="#ffffff" /></label>
+        <button id="resetColor" class="mini">Reset color</button>
+        <span class="divider"></span>
+        <label class="grad-fill">Gradient
+          <input id="cellGradA" type="color" value="#ff5555" title="Start color" />
+          <input id="cellGradB" type="color" value="#8be9fd" title="End color" />
+          <select id="cellGradDir" title="Direction">
+            <option value="h">→</option>
+            <option value="v">↓</option>
+            <option value="d1">↘</option>
+            <option value="d2">↙</option>
+          </select>
+        </label>
+        <button id="cellGradFill" class="mini">Fill</button>
+        <span class="divider"></span>
+        <button id="deselect" class="mini">Deselect</button>
+      </div>
+
+      <div id="gallery" class="gallery hidden"></div>
+    </section>
+  </main>
+
+  <canvas id="work" hidden></canvas>
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
