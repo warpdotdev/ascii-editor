@@ -56,3 +56,7 @@ open index.html
 - `index.html` — markup
 - `style.css` — styling
 - `app.js` — image sampling, color modes, cell editing, stop-motion, export
+
+## License
+
+ASCII Studio is released under the [MIT License](LICENSE).
